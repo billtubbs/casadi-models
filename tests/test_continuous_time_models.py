@@ -796,7 +796,9 @@ def test_add_operator_parallel_connection():
     assert np.isclose(y_combined, y1 + y2)
 
     # + is equivalent to connect_systems_in_parallel
-    sys_via_func = connect_systems_in_parallel([sys1, sys2], model_class=StateSpaceModelCT)
+    sys_via_func = connect_systems_in_parallel(
+        [sys1, sys2], model_class=StateSpaceModelCT
+    )
     assert str(sys_combined) == str(sys_via_func)
 
 

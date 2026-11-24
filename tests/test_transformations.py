@@ -17,8 +17,8 @@ from cas_models.continuous_time.models import (
 )
 from cas_models.continuous_time.regulators import SSModelCTPIInt
 from cas_models.discrete_time.models import (
-    StateSpaceModelDT,
     SSModelDTARXSISO,
+    StateSpaceModelDT,
     StateSpaceModelDTFromABCD,
     StateSpaceModelDTFromCT,
     StateSpaceModelDTTFSISO,
@@ -1088,7 +1088,9 @@ def test_connect_systems_algebraic_loop():
     """
     fwd = SSModelCTDirectTransmission(D=cas.SX([[2.0]]), name="fwd")
     fbk_gain = SSModelCTDirectTransmission(D=cas.SX([[0.5]]), name="fbk")
-    with pytest.raises(ValueError, match="Algebraic loop.*fwd_u -> fbk_u -> fwd_u"):
+    with pytest.raises(
+        ValueError, match="Algebraic loop.*fwd_u -> fbk_u -> fwd_u"
+    ):
         connect_systems(
             [fwd, fbk_gain],
             connections={
@@ -1115,8 +1117,11 @@ def test_connect_systems_feedthrough_chain():
     systems = [g1, g2, g3, lag]
     connections = {"g2_u": "g1_y", "g3_u": "g2_y", "lag_u": "g3_y"}
     sys_c = connect_systems(
-        systems, connections=connections, model_class=StateSpaceModelCT,
-        input_names=["g1_u"], output_names=["g3_y", "lag_y"],
+        systems,
+        connections=connections,
+        model_class=StateSpaceModelCT,
+        input_names=["g1_u"],
+        output_names=["g3_y", "lag_y"],
     )
     y = np.array(sys_c.h(0.0, cas.DM([0.7]), cas.DM([1.0]))).ravel()
     np.testing.assert_allclose(y, [2.0 * 3.0 * 0.5, 0.7])
@@ -1130,8 +1135,14 @@ def test_connect_systems_feedthrough_chain():
     in_idx = {n: i for i, n in enumerate(parallel.input_names)}
     norm = {k: {v: 1.0} for k, v in connections.items()}
     attr = StateSpaceModelCT._attr_names
-    for feedthrough in (_feedthrough(systems, attr), _feedthrough([parallel], attr)):
-        assert _connection_depth(norm, parallel, in_idx, out_idx, feedthrough) == 2
+    for feedthrough in (
+        _feedthrough(systems, attr),
+        _feedthrough([parallel], attr),
+    ):
+        assert (
+            _connection_depth(norm, parallel, in_idx, out_idx, feedthrough)
+            == 2
+        )
 
 
 def test_connect_systems_loop_without_feedthrough_depth():
@@ -1148,7 +1159,10 @@ def test_connect_systems_loop_without_feedthrough_depth():
     in_idx = {n: i for i, n in enumerate(parallel.input_names)}
     feedthrough = _feedthrough([plant, ctrl], StateSpaceModelCT._attr_names)
     np.testing.assert_array_equal(feedthrough, [[False, False], [False, True]])
-    assert _connection_depth(connections, parallel, in_idx, out_idx, feedthrough) == 1
+    assert (
+        _connection_depth(connections, parallel, in_idx, out_idx, feedthrough)
+        == 1
+    )
 
 
 # --- Tests for connect_feedback_system ---
@@ -1287,14 +1301,23 @@ def _non_square_loop(sys2_output_names=None):
     """The plant above and a controller with 3 inputs and 2 outputs
     (static gains K, with feedthrough)."""
     plant = StateSpaceModelDTFromABCD(
-        NS_A, NS_B, NS_C, np.zeros((3, 2)),
-        name="plant", input_names=["F1", "F2"],
+        NS_A,
+        NS_B,
+        NS_C,
+        np.zeros((3, 2)),
+        name="plant",
+        input_names=["F1", "F2"],
         output_names=["T1", "T2", "T3"],
     )
     K = np.array([[0.5, 0.0, 0.1], [0.0, 0.4, 0.2]])
     ctrl = StateSpaceModelDTFromABCD(
-        [[0.0]], np.zeros((1, 3)), np.zeros((2, 1)), K, name="ctrl",
-        input_names=["T1", "T2", "T3"], output_names=sys2_output_names,
+        [[0.0]],
+        np.zeros((1, 3)),
+        np.zeros((2, 1)),
+        K,
+        name="ctrl",
+        input_names=["T1", "T2", "T3"],
+        output_names=sys2_output_names,
     )
     return plant, ctrl, K
 
@@ -1325,7 +1348,8 @@ def test_connect_feedback_system_non_square():
     # sys2 with default output names
     plant, ctrl, _ = _non_square_loop()
     assert connect_feedback_system(plant, ctrl).input_names == [
-        "y1_sp", "y2_sp",
+        "y1_sp",
+        "y2_sp",
     ]
 
 

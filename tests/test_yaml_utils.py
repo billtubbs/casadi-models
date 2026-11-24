@@ -16,7 +16,6 @@ import casadi as cas
 import numpy as np
 import pytest
 import yaml
-
 from models_for_tests import (
     ct_custom,
     ct_pi_feedback,
@@ -38,9 +37,9 @@ from cas_models.continuous_time.regulators import (
     SSModelCTPIInt,
 )
 from cas_models.discrete_time.models import (
+    SSModelDTARXSISO,
     SSModelDTDirectTransmission,
     StateSpaceModelDT,
-    SSModelDTARXSISO,
     StateSpaceModelDTDelay,
     StateSpaceModelDTFromCT,
     StateSpaceModelDTFromCTRK4,
@@ -376,9 +375,7 @@ LOAD_CASES = {
     "ARX poles and zeros": (
         "class: SSModelDTARXSISO\n"
         "args: {poles: [0.9, 0.5], zeros: [-0.4], b1: 0.2, nk: 2}\n",
-        lambda: SSModelDTARXSISO(
-            poles=[0.9, 0.5], zeros=[-0.4], b1=0.2, nk=2
-        ),
+        lambda: SSModelDTARXSISO(poles=[0.9, 0.5], zeros=[-0.4], b1=0.2, nk=2),
     ),
     "ARX poles and zeros, DM": (
         "class: SSModelDTARXSISO\n"
@@ -386,9 +383,7 @@ LOAD_CASES = {
         "  poles: {DM: [0.9, 0.5]}\n"
         "  zeros: {DM: [-0.4]}\n"
         "  b1: 0.2\n",
-        lambda: SSModelDTARXSISO(
-            poles=[0.9, 0.5], zeros=[-0.4], b1=0.2
-        ),
+        lambda: SSModelDTARXSISO(poles=[0.9, 0.5], zeros=[-0.4], b1=0.2),
     ),
     "ARX with dt": (
         "class: SSModelDTARXSISO\nargs: {na: 1, nb: 1, dt: 2.0}\n",
@@ -500,9 +495,7 @@ def test_load_wrong_class(tmp_path):
         StateSpaceModelCT.load(folder)
     # A subclass loads as itself, not as another subclass
     SSModelDTARXSISO(na=1, nb=1).save(tmp_path / "arx")
-    assert type(SSModelDTARXSISO.load(tmp_path / "arx")) is (
-        SSModelDTARXSISO
-    )
+    assert type(SSModelDTARXSISO.load(tmp_path / "arx")) is (SSModelDTARXSISO)
     with pytest.raises(ValueError, match="isn't StateSpaceModelDTTFSISO"):
         StateSpaceModelDTTFSISO.load(tmp_path / "arx")
 
@@ -882,8 +875,7 @@ def test_to_yaml_text():
     )
     text = SSModelDTARXSISO(na=2, nb=1).to_yaml()
     assert text == (
-        "cas_models_format: 1\nclass: SSModelDTARXSISO\n"
-        "args: {na: 2, nb: 1}\n"
+        "cas_models_format: 1\nclass: SSModelDTARXSISO\nargs: {na: 2, nb: 1}\n"
     )
     data = yaml.safe_load(dt_custom().to_yaml())
     assert data["class"] == "StateSpaceModelDT"
@@ -1384,8 +1376,7 @@ def test_symbol_errors(name):
     node, match = SYMBOL_ERRORS[name]
     with pytest.raises(ValueError, match=match):
         from_yaml(
-            H
-            + f"class: SSModelDTARXSISO\nargs: {{poles: {node}, nb: 1}}\n"
+            H + f"class: SSModelDTARXSISO\nargs: {{poles: {node}, nb: 1}}\n"
         )
 
 

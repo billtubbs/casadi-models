@@ -9,6 +9,7 @@ import pandas as pd
 import pytest
 import scipy
 
+from cas_models.continuous_time.models import SSModelCTLinearFOSISO
 from cas_models.discrete_time.kalman import (
     EKFF,
     EKFP,
@@ -26,7 +27,6 @@ from cas_models.discrete_time.kalman import (
     make_steady_state_KFP_with_fixedABCDQR,
     steady_state_kf_gain,
 )
-from cas_models.continuous_time.models import SSModelCTLinearFOSISO
 from cas_models.discrete_time.models import (
     StateSpaceModelDT,
     StateSpaceModelDTFromABCD,

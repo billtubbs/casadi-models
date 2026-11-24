@@ -1,9 +1,9 @@
 """Check the examples in README.md run (the plots: readme_plots.py)"""
 
 from cas_models.continuous_time.models import (
-    StateSpaceModelCT,
     SSModelCTLinearFOSISO,
     SSModelCTLinearO2NoGainSISO,
+    StateSpaceModelCT,
 )
 from cas_models.transformations import connect_systems_in_series
 

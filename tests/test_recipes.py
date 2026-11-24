@@ -26,8 +26,8 @@ from cas_models.continuous_time.models import (
 )
 from cas_models.continuous_time.regulators import SSModelCTPIInt
 from cas_models.discrete_time.models import (
-    StateSpaceModelDT,
     SSModelDTARXSISO,
+    StateSpaceModelDT,
 )
 from cas_models.recipes import recipe
 from cas_models.transformations import (
@@ -240,9 +240,7 @@ def test_symbols_element_of_vector_clash():
     model = vstack_systems(
         [
             SSModelDTARXSISO(poles=cas.SX.sym("p", 2), nb=1, name="a"),
-            SSModelDTARXSISO(
-                poles=[cas.SX.sym("p_0")], nb=1, name="b"
-            ),
+            SSModelDTARXSISO(poles=[cas.SX.sym("p_0")], nb=1, name="b"),
         ]
     )
     with pytest.raises(ValueError, match="an element of a vector symbol"):

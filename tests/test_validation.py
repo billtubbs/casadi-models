@@ -137,7 +137,6 @@ def test_as_sx_scalar():
         as_sx_scalar(cas.MX.sym("K"), "K")
 
 
-
 @pytest.mark.parametrize(
     "value, expected",
     [
@@ -224,9 +223,7 @@ def test_as_casadi_matrix_empty():
     assert as_casadi_matrix(np.zeros((2, 0))).shape == (2, 0)
 
 
-@pytest.mark.parametrize(
-    "value", [SX.sym("x", 2, 3), cas.MX.sym("m", 2)]
-)
+@pytest.mark.parametrize("value", [SX.sym("x", 2, 3), cas.MX.sym("m", 2)])
 def test_as_casadi_matrix_symbolic(value):
     assert as_casadi_matrix(value) is value
 

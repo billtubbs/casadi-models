@@ -15,15 +15,14 @@ import pickle
 import casadi as cas
 import numpy as np
 import pytest
-from sympy import Matrix, symbols
-from sympy.physics.control.lti import StateSpace
-
 from models_for_tests import (
     ct_custom,
     ct_pi_feedback,
     dt_connected_arx,
     dt_custom,
 )
+from sympy import Matrix, symbols
+from sympy.physics.control.lti import StateSpace
 
 from cas_models.continuous_time.models import (
     SSModelCTDirectTransmission,
@@ -43,9 +42,9 @@ from cas_models.continuous_time.regulators import (
     SSModelCTPIInt,
 )
 from cas_models.discrete_time.models import (
+    SSModelDTARXSISO,
     SSModelDTDirectTransmission,
     StateSpaceModelDT,
-    SSModelDTARXSISO,
     StateSpaceModelDTDelay,
     StateSpaceModelDTFromCT,
     StateSpaceModelDTFromCTRK4,
@@ -162,9 +161,7 @@ def dt_tf_symbolic():
 def dt_arx_real_poles():
     """A an expression of the poles, as in ffdtools.models.ARXPaths"""
     p0, p1 = cas.SX.sym("p_0"), cas.SX.sym("p_1")
-    return SSModelDTARXSISO(
-        A=cas.vertcat(-(p0 + p1), p0 * p1), nb=2, nk=1
-    )
+    return SSModelDTARXSISO(A=cas.vertcat(-(p0 + p1), p0 * p1), nb=2, nk=1)
 
 
 MODELS = {

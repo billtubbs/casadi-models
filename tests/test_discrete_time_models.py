@@ -9,9 +9,9 @@ import pytest
 
 from cas_models.continuous_time.models import StateSpaceModelCT
 from cas_models.discrete_time.models import (
+    SSModelDTARXSISO,
     SSModelDTDirectTransmission,
     StateSpaceModelDT,
-    SSModelDTARXSISO,
     StateSpaceModelDTDelay,
     StateSpaceModelDTFromABCD,
     StateSpaceModelDTFromCT,
@@ -597,12 +597,8 @@ def test_SSModelDTARXSISO_poles_zeros(poles, zeros, b1, nk):
     """Numeric poles and zeros (complex ones in conjugate pairs) give the
     model of the coefficients they make, as lists, NumPy arrays or DM"""
     A, B = arx_coefficients(poles, zeros, b1)
-    expected = SSModelDTARXSISO(
-        A=np.reshape(A, (-1, 1)), B=np.c_[B], nk=nk
-    )
-    model = SSModelDTARXSISO(
-        poles=poles, zeros=zeros, b1=b1, nk=nk
-    )
+    expected = SSModelDTARXSISO(A=np.reshape(A, (-1, 1)), B=np.c_[B], nk=nk)
+    model = SSModelDTARXSISO(poles=poles, zeros=zeros, b1=b1, nk=nk)
     assert model.params == {}
     assert model.poles == poles and model.zeros == zeros
     assert model.b1 == b1
@@ -621,9 +617,7 @@ def test_SSModelDTARXSISO_poles_zeros(poles, zeros, b1, nk):
     # Poles with B, and A with zeros
     model = SSModelDTARXSISO(poles=poles, B=cas.DM(B), nk=nk)
     assert_same_arx(model, expected)
-    model = SSModelDTARXSISO(
-        A=cas.DM(A), zeros=zeros, b1=b1, nk=nk
-    )
+    model = SSModelDTARXSISO(A=cas.DM(A), zeros=zeros, b1=b1, nk=nk)
     assert_same_arx(model, expected)
 
 
@@ -1547,9 +1541,7 @@ def test_SSModelDTARXSISO_real_poles():
     )
     assert model.F.serialize() == explicit.F.serialize()
     assert model.H.serialize() == explicit.H.serialize()
-    assert list(
-        SSModelDTARXSISO(na=1, nb=1, real_poles=True).params
-    ) == [
+    assert list(SSModelDTARXSISO(na=1, nb=1, real_poles=True).params) == [
         "p_1",
         "b_1",
     ]
@@ -1620,15 +1612,21 @@ def test_SSModelDTDirectTransmission():
     with pytest.raises(ValueError):
         SSModelDTDirectTransmission()
 
-    # In series before a model: sums its inputs (as fit_models' base
-    # model in ffd-ds-sim does)
+    # In series before a model: sums its inputs
     gain = SSModelDTDirectTransmission(
-        D=[[1.0, 1.0, 0.0], [0.0, 0.0, 1.0]], dt=1.0, input_names=["a", "b", "c"],
-        output_names=["ab", "c"]
+        D=[[1.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+        dt=1.0,
+        input_names=["a", "b", "c"],
+        output_names=["ab", "c"],
     )
     plant = StateSpaceModelDTFromABCD(
-        0.5 * np.eye(2), np.eye(2), np.eye(2), np.zeros((2, 2)), dt=1.0,
-        input_names=["ab", "c"], output_names=["y1", "y2"]
+        0.5 * np.eye(2),
+        np.eye(2),
+        np.eye(2),
+        np.zeros((2, 2)),
+        dt=1.0,
+        input_names=["ab", "c"],
+        output_names=["y1", "y2"],
     )
     combined = connect_systems_in_series(
         [gain, plant], input_names=["a", "b", "c"], output_names=["y1", "y2"]

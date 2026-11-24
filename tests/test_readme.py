@@ -31,11 +31,11 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 README = Path(__file__).resolve().parent.parent / "README.md"
 SKIP = "<!-- skip-test -->"
-BLOCK = re.compile(r"```python\n(.*?)```", re.S)
+BLOCK = re.compile(r"```python\n(.*?)```", re.DOTALL)
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)]+\.svg)\)")
 NUMBER = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
 RTOL = 1e-6

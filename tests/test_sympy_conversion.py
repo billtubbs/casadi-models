@@ -1,18 +1,18 @@
-import pytest
-import numpy as np
 import casadi as cas
-
+import numpy as np
+import pytest
 from scipy import signal
 from sympy import Matrix
 from sympy.physics.control.lti import StateSpace
-from cas_models.sympy_conversion import (
-    sympy2casadi,
-    make_casadi_and_sympy_vars,
-    convert_sympy_state_space_to_casadi_SX,
-)
+
 from cas_models.continuous_time.models import SSModelCTFromSympySS
 from cas_models.continuous_time.simulate import (
     make_sim_step_function_integrator,
+)
+from cas_models.sympy_conversion import (
+    convert_sympy_state_space_to_casadi_SX,
+    make_casadi_and_sympy_vars,
+    sympy2casadi,
 )
 
 

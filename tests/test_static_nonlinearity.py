@@ -4,9 +4,10 @@ Tests that StateSpaceModelCTStaticNonlinearity and its discrete-time
 conversions work correctly for systems with no dynamics.
 """
 
-import pytest
-import numpy as np
 import casadi as cas
+import numpy as np
+import pytest
+
 from cas_models.continuous_time.models import (
     StateSpaceModelCTStaticNonlinearity,
 )
