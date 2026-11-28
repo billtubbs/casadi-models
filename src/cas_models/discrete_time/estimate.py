@@ -199,6 +199,7 @@ def _estimate_params(
                 f"unknown parameter {name!r}; model parameters: "
                 f"{list(model.params)}"
             )
+    _check_init_within_bounds(params_init, param_bounds)
 
     opti = cas.Opti()
 
@@ -254,6 +255,31 @@ def _estimate_params(
     params_est = {name: _value(sol.value(var)) for name, var in params.items()}
     x0_est = np.atleast_1d(sol.value(x0)) if estimate_x0 else None
     return params_est, x0_est, sol
+
+
+def _check_init_within_bounds(params_init, param_bounds):
+    """Check that the initial guess of each bounded parameter is within
+    its bounds.
+
+    The solver starts from the initial guess (0 if not given in
+    params_init), and the bounds are constraints, not limits on where the
+    model is evaluated. A start outside the bounds can therefore give
+    invalid numbers (e.g. a zero time constant), so raise an error
+    instead.
+    """
+    params_init = params_init or {}
+    for name, (lb, ub) in (param_bounds or {}).items():
+        given = name in params_init
+        value = np.asarray(params_init.get(name, 0.0), dtype=float)
+        if (lb is not None and np.any(value < lb)) or (
+            ub is not None and np.any(value > ub)
+        ):
+            source = "initial guess" if given else "default initial guess"
+            raise ValueError(
+                f"{source} of parameter {name!r} ({value.tolist()}) is "
+                f"outside its bounds ({lb}, {ub}); give an initial guess "
+                f"within the bounds in params_init"
+            )
 
 
 def _check_data(model, t, U, Y):
@@ -336,7 +362,9 @@ def estimate_params(
             multiple shooting, shape (nT+1, n). If None and params_init is
             given, simulated with params_init.
         param_bounds (dict, optional): (lower, upper) bounds of
-            parameters, by name. None for no bound.
+            parameters, by name. None for no bound. The initial guess of
+            each bounded parameter (0 if not in params_init) must be
+            within its bounds.
         solver_options (dict, optional): IPOPT options, e.g.
             {"print_level": 0} or
             {"hessian_approximation": "limited-memory"}. The default is
@@ -352,7 +380,8 @@ def estimate_params(
 
     Raises:
         ValueError: If params_init or param_bounds contain names that
-            aren't parameters of the model.
+            aren't parameters of the model, or the initial guess of a
+            bounded parameter is outside its bounds.
         RuntimeError: If IPOPT fails.
     """
     return _estimate_params(

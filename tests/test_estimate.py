@@ -234,3 +234,42 @@ def test_estimate_params_names(o2_system_data):
         estimate_params(model, t, U, Y, params_init={"k": 1.0})
     with pytest.raises(ValueError, match="unknown parameter 'T3'"):
         estimate_params(model, t, U, Y, param_bounds={"T3": (0, 1)})
+
+
+def test_estimate_params_init_outside_bounds(o2_system_data):
+    model, true_params, t, U, X, Y, x0 = o2_system_data
+    bounds = {"T1": (0.1, None), "T2": (0.1, None)}
+    # Default initial guess (0) below the lower bound
+    with pytest.raises(ValueError, match="default initial guess of parameter 'T1'"):
+        estimate_params(model, t, U, Y, param_bounds=bounds)
+    # Given initial guess below the lower bound
+    with pytest.raises(ValueError, match="initial guess of parameter 'T2'"):
+        estimate_params(
+            model,
+            t,
+            U,
+            Y,
+            params_init={"T1": 1.0, "T2": 0.05},
+            param_bounds=bounds,
+        )
+    # Given initial guess above the upper bound
+    with pytest.raises(ValueError, match="initial guess of parameter 'K'"):
+        estimate_params(
+            model,
+            t,
+            U,
+            Y,
+            params_init={"K": 2.0, "T1": 1.0, "T2": 4.0},
+            param_bounds={"K": (None, 1.5), **bounds},
+        )
+    # Initial guesses on the bounds are allowed
+    params_est, _, sol = estimate_params(
+        model,
+        t,
+        U,
+        Y,
+        params_init={"K": 1.0, "T1": 0.1, "T2": 4.0},
+        param_bounds=bounds,
+        solver_options={"print_level": 0},
+    )
+    assert sol.stats()["success"]

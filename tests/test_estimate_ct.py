@@ -208,3 +208,6 @@ def test_time_check(irregular_data):
         estimate_params(model, t_bad, U, Y, params_init=PARAMS_INIT)
     with pytest.raises(ValueError, match="unknown parameter"):
         estimate_params(model, t, U, Y, params_init={"T3": 1.0})
+    # Default initial guess (0) of a time constant below its lower bound
+    with pytest.raises(ValueError, match="default initial guess"):
+        estimate_params(model, t, U, Y, param_bounds=PARAM_BOUNDS)

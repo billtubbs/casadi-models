@@ -168,7 +168,9 @@ def estimate_params(
             given, simulated with params_init.
         param_bounds (dict, optional): (lower, upper) bounds of
             parameters, by name. None for no bound. Lower bounds on time
-            constants keep them positive and RK4 stable.
+            constants keep them positive and RK4 stable. The initial
+            guess of each bounded parameter (0 if not in params_init)
+            must be within its bounds.
         solver_options (dict, optional): IPOPT options, e.g.
             {"print_level": 0} or
             {"hessian_approximation": "limited-memory"}.
@@ -183,9 +185,10 @@ def estimate_params(
         sol (cas.OptiSol): The solution (see sol.stats()).
 
     Raises:
-        ValueError: If t isn't strictly increasing, or params_init or
+        ValueError: If t isn't strictly increasing, params_init or
             param_bounds contain names that aren't parameters of the
-            model.
+            model, or the initial guess of a bounded parameter is
+            outside its bounds.
         RuntimeError: If IPOPT fails.
     """
     _check_time(t)
