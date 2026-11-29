@@ -648,6 +648,9 @@ functions can be used in model construction:
 - `block_diag_systems`, `hstack_systems`, `vstack_systems`
 - `negate_system` (`-sys`)
 - `set_param_values` (see [Fitted models](#fitted-models))
+- `rename_system` or `sys.rename(name, input_names=..., output_names=...)`
+  (a copy with new names; a list replaces all the names, a dict
+  `{old: new}` some of them)
 
 Example:
 ```yaml

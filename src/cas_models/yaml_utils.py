@@ -49,8 +49,9 @@ they are in.
 A model can also be built by a connection function of
 cas_models.transformations (block_diag_systems, hstack_systems,
 vstack_systems, connect_systems_in_parallel, connect_systems_in_series,
-connect_systems, connect_feedback_system, negate_system, and
-set_param_values) from models given in the same way, to any depth:
+connect_systems, connect_feedback_system, negate_system,
+set_param_values and rename_system) from models given in the same
+way, to any depth:
 
     cas_models_format: 1
     function: hstack_systems
@@ -162,8 +163,9 @@ MODEL_FILE = "model.yaml"
 # The keys that name what a model node builds
 NODE_KINDS = ("class", "function")
 # The functions a model node can call (cas_models.transformations): the
-# ones that combine models into one, and set_param_values (a model with
-# values for some of its parameters)
+# ones that combine models into one, set_param_values (a model with
+# values for some of its parameters) and rename_system (a model with new
+# names)
 CONNECTION_FUNCTIONS = (
     "block_diag_systems",
     "hstack_systems",
@@ -174,6 +176,7 @@ CONNECTION_FUNCTIONS = (
     "connect_feedback_system",
     "negate_system",
     "set_param_values",
+    "rename_system",
 )
 # Largest vectors (elements) and matrices (rows and columns) written in
 # model.yaml
@@ -609,7 +612,11 @@ def _model_node(model, writer, key=""):
     class and fields (_save_args())."""
     r = recipe(model)
     if r is not None and "function" in r:
-        return _args_node("function", r["function"], r["args"], writer, key)
+        from cas_models import transformations
+
+        func = getattr(transformations, r["function"])
+        args = _without_defaults(func, r["args"])
+        return _args_node("function", r["function"], args, writer, key)
     if r is not None:
         cls = r["class"]
         args = _without_defaults(cls, r["args"])
@@ -720,8 +727,9 @@ def _is_default(value, default):
 
 def _without_defaults(cls, args):
     """args without the arguments equal to their defaults in
-    cls.__init__."""
-    parameters = inspect.signature(cls.__init__).parameters
+    cls.__init__ (cls a class) or cls (a function)."""
+    func = cls.__init__ if isinstance(cls, type) else cls
+    parameters = inspect.signature(func).parameters
     return {
         k: v
         for k, v in args.items()

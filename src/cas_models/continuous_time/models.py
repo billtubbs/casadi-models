@@ -60,6 +60,7 @@ from cas_models.transformations import (
     connect_systems_in_parallel,
     connect_systems_in_series,
     negate_system,
+    rename_system,
 )
 from cas_models.validation import (
     as_sx_matrix,
@@ -297,6 +298,28 @@ class StateSpaceModelCT:
             Both systems must have the same nu and ny.
         """
         return self + (-other)
+
+    def rename(
+        self, name=None, input_names=None, output_names=None, state_names=None
+    ):
+        """A copy of the model with a new name and/or input, output or
+        state names, like pandas.DataFrame.rename(); the model itself is
+        not changed, so calls can be chained:
+
+            >>> plant = (G2 * G1).rename("plant", input_names=["fuel"])
+
+        Arguments left as None keep the current names. input_names,
+        output_names and state_names are either a list of all the new
+        names or a dict {old: new} renaming some of them. See
+        cas_models.transformations.rename_system.
+        """
+        return rename_system(
+            self,
+            name=name,
+            input_names=input_names,
+            output_names=output_names,
+            state_names=state_names,
+        )
 
     def __getstate__(self):
         """Pickle support: pickle.dump(model, file) works without a

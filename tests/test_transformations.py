@@ -36,6 +36,7 @@ from cas_models.transformations import (
     linearize,
     minimal_realization,
     negate_system,
+    rename_system,
     vstack_systems,
 )
 from cas_models.validation import is_ss_ct, is_ss_dt
@@ -2063,3 +2064,62 @@ def test_minimal_realization_gasf35unst():
         H_min = np.array(freq_resp(*linearize(sys_min), s))
         assert np.max(np.abs(H_min[:, 0, 0] / H[:, 0, 0] - 1)) < 1e-8
     check_same_as_python_control(sys, minimal_realization(sys))
+
+
+def test_rename():
+    G = SSModelCTFromABCDSISO(
+        A=-1.0, B=1.0, C=2.0, D=0.0, name="G", input_name="u", output_name="y"
+    )
+    names = (G.name, G.input_names, G.output_names, G.state_names)
+    G2 = G.rename("plant", input_names=["fuel"], output_names={"y": "T"})
+    assert G2 is not G
+    assert G2.name == "plant"
+    assert G2.input_names == ["fuel"]
+    assert G2.output_names == ["T"]
+    assert G2.state_names == G.state_names
+    # The original is unchanged
+    assert (G.name, G.input_names, G.output_names, G.state_names) == names
+    # Same class, functions and parameter symbols (shallow copy)
+    assert type(G2) is type(G)
+    assert G2.f is G.f and G2.h is G.h and G2.params is G.params
+    # None keeps the names, one string is a single name
+    G3 = G.rename(output_names="T")
+    assert G3.name == "G" and G3.output_names == ["T"]
+    assert G3.input_names == ["u"]
+    assert G.rename(state_names=["x_a"]).state_names == ["x_a"]
+    # The method is rename_system
+    G4 = rename_system(G, "plant", input_names=["fuel"], output_names=["T"])
+    assert G4.__dict__ == G2.__dict__ | {"_recipe": G4._recipe}
+
+
+def test_rename_chained_and_subclass():
+    G1 = SSModelDTARXSISO(na=1, nb=1, dt=1.0, name="G1")
+    G2 = SSModelDTARXSISO(na=2, nb=1, dt=1.0, name="G2")
+    # Chained after a connection
+    sys = (G2 * G1).rename("plant", input_names=["fuel"])
+    assert isinstance(sys, StateSpaceModelDT)
+    assert (sys.name, sys.input_names) == ("plant", ["fuel"])
+    # A subclass's own attributes are kept
+    R = G2.rename("R").rename(output_names=["T"])
+    assert type(R) is SSModelDTARXSISO
+    assert (R.na, R.nb, R.dt) == (2, 1, 1.0)
+    assert (R.name, R.output_names) == ("R", ["T"])
+    assert G2.name == "G2" and G2.output_names == ["y"]
+    # The renamed model simulates the same
+    nT = 5
+    t = np.arange(nT + 1, dtype=float)
+    U = np.ones((nT, 1))
+    p = [0.5] * len(G2.params)
+    sim = make_n_step_simulation_function_from_model(G2, nT)
+    sim_R = make_n_step_simulation_function_from_model(R, nT)
+    assert np.array_equal(sim(t, U, [0, 0], *p)[1], sim_R(t, U, [0, 0], *p)[1])
+
+
+def test_rename_errors():
+    G = SSModelCTFromABCDSISO(A=-1.0, B=1.0, C=2.0, D=0.0)
+    with pytest.raises(ValueError, match="input_names: give 1 names"):
+        G.rename(input_names=["a", "b"])
+    with pytest.raises(ValueError, match=r"output_names: 'z' not in \['y'\]"):
+        G.rename(output_names={"z": "T"})
+    with pytest.raises(ValueError, match="state_names: new names must be"):
+        G.rename(state_names={"x": 1})

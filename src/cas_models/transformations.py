@@ -26,6 +26,8 @@ negate_system
     A model with its outputs negated (-sys; sys1 - sys2 is sys1 + -sys2).
 set_param_values
     A model with values in place of some of its parameters.
+rename_system
+    A model with a new name and/or signal names (model.rename()).
 validate_systems_are_compatible
     Raise if a list of models are not all the same type (CT vs DT).
 infer_model_class
@@ -755,6 +757,68 @@ def set_param_values(
             else _given_names(output_names, sys.ny, "output_names")
         ),
     )
+    return model
+
+
+def _renamed(names, new, n, arg):
+    """names with new applied: None keeps them, a list (or one string
+    when n = 1) replaces them all, a dict {old: new} renames those
+    given (each old must be one of names)."""
+    if new is None:
+        return names
+    if isinstance(new, dict):
+        unknown = [old for old in new if old not in names]
+        if unknown:
+            raise ValueError(
+                f"{arg}: {', '.join(map(repr, unknown))} not in {names!r}"
+            )
+        if not all(isinstance(x, str) for x in new.values()):
+            raise ValueError(f"{arg}: new names must be strings")
+        return [new.get(x, x) for x in names]
+    return _given_names(new, n, arg)
+
+
+@records
+def rename_system(
+    sys, name=None, input_names=None, output_names=None, state_names=None
+):
+    """sys with a new name and/or input, output or state names (the
+    model.rename() method), like pandas.DataFrame.rename(): a new model,
+    sys is not changed.
+
+    Arguments left as None keep sys's names. input_names, output_names
+    and state_names are either a list of all the new names (or one
+    string for a single signal) or a dict {old: new} renaming some of
+    them.
+
+    The new model is a shallow copy of sys: the same class (so a
+    subclass's own attributes are kept) and the same functions and
+    parameter symbols (not copies). It records its recipe
+    (cas_models.recipes), so it is saved as this call on sys:
+
+        function: rename_system
+        args:
+          sys: {class: SSModelCTLinearFOSISO, args: {name: G}}
+          name: furnace
+          input_names: {u: fuel}
+    """
+    new_names = {
+        "name": sys.name if name is None else name,
+        "input_names": _renamed(
+            sys.input_names, input_names, sys.nu, "input_names"
+        ),
+        "output_names": _renamed(
+            sys.output_names, output_names, sys.ny, "output_names"
+        ),
+        "state_names": _renamed(
+            sys.state_names, state_names, sys.n, "state_names"
+        ),
+    }
+    # Not copy.copy(sys): it would go through the models' __getstate__,
+    # which serializes the CasADi objects, so the copy wouldn't share them
+    model = object.__new__(type(sys))
+    model.__dict__.update(sys.__dict__)
+    model.__dict__.update(new_names)
     return model
 
 

@@ -50,6 +50,7 @@ from cas_models.transformations import (
     connect_systems_in_parallel,
     connect_systems_in_series,
     hstack_systems,
+    rename_system,
     set_param_values,
     vstack_systems,
 )
@@ -62,6 +63,7 @@ from cas_models.yaml_utils import (
     load_model,
     read_tsv,
     safe_folder_name,
+    save_model,
     to_yaml,
     write_tsv,
 )
@@ -1104,6 +1106,20 @@ FUNCTION_CASES = {
             SSModelCTLinearO2SISO(name="G"), {"K": 2.0, "T2": 5.0}
         ),
     ),
+    "rename_system": (
+        "function: rename_system\n"
+        "args:\n"
+        "  sys: {class: SSModelCTLinearO2SISO, args: {name: G}}\n"
+        "  name: furnace\n"
+        "  input_names: {u: fuel}\n"
+        "  output_names: [T]\n",
+        lambda: rename_system(
+            SSModelCTLinearO2SISO(name="G"),
+            name="furnace",
+            input_names={"u": "fuel"},
+            output_names=["T"],
+        ),
+    ),
 }
 
 
@@ -1171,6 +1187,26 @@ def test_from_yaml_function_with_data_file():
     assert (model.n, model.nu, model.ny) == (12, 1, 1)
     with pytest.raises(ValueError, match="give the folder it is in"):
         from_yaml(text)
+
+
+
+def test_rename_round_trip(tmp_path):
+    """A renamed model is saved as rename_system on the model it was
+    made from, and loads as the same class with the new names"""
+    model = SSModelDTARXSISO(na=2, nb=1, dt=2.0, name="G").rename(
+        "furnace", input_names={"u": "fuel"}, output_names=["T"]
+    )
+    text = model.to_yaml()
+    assert "function: rename_system" in text
+    # Arguments at their defaults (rename() passes them all) left out
+    assert "null" not in text and "state_names" not in text
+    for loaded in (
+        from_yaml(text),
+        load_model(save_model(model, tmp_path / "model")),
+    ):
+        assert type(loaded) is SSModelDTARXSISO
+        assert loaded.na == 2
+        assert_same_connected(loaded, model)
 
 
 FUNCTION_ERRORS = {
